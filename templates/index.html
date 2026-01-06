@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ATS Resume Score Checker</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --primary: #2563eb;
+  --success: #16a34a;
+  --warning: #f59e0b;
+  --danger: #dc2626;
+  --bg: #f1f5f9;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --border: #e2e8f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.container {
+  max-width: 960px;
+  margin: auto;
+  padding: 2.5rem 1.5rem 4rem;
+}
+
+/* HEADER */
+header {
+  text-align: center;
+  margin-bottom: 3rem;
+}
+
+header h1 {
+  font-size: 2.3rem;
+  font-weight: 700;
+  margin-bottom: 0.5rem;
+}
+
+header p {
+  color: var(--muted);
+  font-size: 1rem;
+}
+
+/* GRID */
+.grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2rem;
+}
+
+@media (max-width: 768px) {
+  .grid { grid-template-columns: 1fr; }
+}
+
+/* CARD */
+.card {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 2rem;
+  border: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.04);
+}
+
+/* UPLOAD */
+.upload-area {
+  border: 2px dashed var(--border);
+  border-radius: 12px;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.25s ease;
+}
+
+.upload-area:hover {
+  border-color: var(--primary);
+  background: #f8fafc;
+}
+
+.upload-area input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#file-name {
+  font-weight: 500;
+  color: var(--primary);
+}
+
+/* TEXTAREA */
+.jd-textarea {
+  width: 100%;
+  height: 190px;
+  padding: 1rem;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 0.95rem;
+  resize: none;
+}
+
+.jd-textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+/* BUTTON */
+.btn-check {
+  margin: 3rem auto 1.5rem;
+  display: block;
+  padding: 1rem 3rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: white;
+  background: var(--primary);
+  border: none;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 10px 20px rgba(37,99,235,0.25);
+}
+
+.btn-check:hover {
+  transform: translateY(-2px);
+}
+
+.btn-check:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* LOADER */
+.loader {
+  display: none;
+  text-align: center;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 1rem;
+}
+
+/* RESULTS */
+#results-container {
+  display: none;
+  margin-top: 2rem;
+  animation: fadeIn 0.4s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* SCORE */
+.score-box {
+  display: flex;
+  align-items: center;
+  gap: 2rem;
+  padding-bottom: 1.8rem;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 2rem;
+}
+
+.score-circle {
+  width: 130px;
+  height: 130px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2rem;
+  font-weight: 700;
+  background:
+    radial-gradient(closest-side, white 78%, transparent 79%),
+    conic-gradient(var(--success) var(--p,0%), #e5e7eb 0);
+}
+
+/* TAGS */
+.tag {
+  background: #fee2e2;
+  color: var(--danger);
+  padding: 0.35rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  display: inline-block;
+  margin: 0.25rem;
+}
+
+/* LIST */
+#suggestions-list li {
+  margin-bottom: 0.6rem;
+  color: var(--muted);
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+<header>
+  <h1>ATS Resume Score Checker</h1>
+  <p>Analyze how well your resume matches a job description</p>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h3>Upload Resume (PDF)</h3>
+    <div class="upload-area">
+      <input type="file" id="resume-file" accept=".pdf">
+      <div id="file-name">Click to upload resume</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Job Description</h3>
+    <textarea id="job-desc" class="jd-textarea"
+      placeholder="Paste the job description here..."></textarea>
+  </div>
+</div>
+
+<button id="analyze-btn" class="btn-check">Analyze Resume</button>
+<div id="loader" class="loader">Analyzing resume with AI…</div>
+
+<div id="results-container" class="card">
+  <div class="score-box">
+    <div class="score-circle" id="score-circle">0%</div>
+    <div>
+      <h2 id="status-label">Match Result</h2>
+      <p id="summary-text"></p>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div>
+      <h4>Missing Keywords</h4>
+      <div id="missing-tags"></div>
+    </div>
+    <div>
+      <h4>Improvement Suggestions</h4>
+      <ul id="suggestions-list"></ul>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const btn = document.getElementById("analyze-btn");
+const fileInput = document.getElementById("resume-file");
+const jobDesc = document.getElementById("job-desc");
+const loader = document.getElementById("loader");
+const results = document.getElementById("results-container");
+
+fileInput.addEventListener("change", () => {
+  if (fileInput.files[0]) {
+    document.getElementById("file-name").innerText = fileInput.files[0].name;
+  }
+});
+
+btn.addEventListener("click", async () => {
+  if (!fileInput.files[0] || !jobDesc.value.trim()) {
+    alert("Please upload resume and job description");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("resume", fileInput.files[0]);
+  formData.append("job_description", jobDesc.value);
+
+  btn.disabled = true;
+  loader.style.display = "block";
+  results.style.display = "none";
+
+  try {
+    const response = await fetch("http://localhost:5000/analyze", {
+      method: "POST",
+      body: formData
+    });
+
+    const data = await response.json();
+    if (data.error) throw new Error(data.error);
+
+    document.getElementById("score-circle").innerText = data.score + "%";
+    document.getElementById("score-circle")
+      .style.setProperty("--p", data.score + "%");
+
+    document.getElementById("status-label").innerText =
+      data.status + " Match";
+    document.getElementById("summary-text").innerText = data.summary;
+
+    document.getElementById("missing-tags").innerHTML =
+      data.missing_keywords.map(k =>
+        `<span class="tag">${k}</span>`).join("");
+
+    document.getElementById("suggestions-list").innerHTML =
+      data.suggestions.map(s =>
+        `<li>${s}</li>`).join("");
+
+    results.style.display = "block";
+    results.scrollIntoView({ behavior: "smooth" });
+
+  } catch (err) {
+    alert("Error: " + err.message);
+  } finally {
+    btn.disabled = false;
+    loader.style.display = "none";
+  }
+});
+</script>
+
+</body>
+</html>
